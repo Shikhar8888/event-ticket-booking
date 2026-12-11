@@ -75,12 +75,10 @@ describe('API client', () => {
       [api.myBookings(), 'GET', '/api/bookings/me'],
       [api.cancelBooking(4), 'POST', '/api/bookings/4/cancel'],
     ];
-    for (const [promise, method, path] of calls) {
-      await promise;
-      const call = fetchMock.mock.calls.find(([, init]) => init?.method === method && String(fetchMock.mock.calls.at(0)) !== '');
-      expect(call).toBeDefined();
-      expect(fetchMock.mock.calls.some(([url, init]) => String(url) === `http://api.test${path}` && init?.method === method)).toBe(true);
-    }
+    await Promise.all(calls.map(([promise]) => promise));
+
+    const made = fetchMock.mock.calls.map(([url, init]) => `${init?.method} ${String(url)}`);
+    expect(made).toEqual(calls.map(([, method, path]) => `${method} http://api.test${path}`));
   });
 
   it('returns undefined for 204 No Content', async () => {
