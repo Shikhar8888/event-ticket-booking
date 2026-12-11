@@ -3,6 +3,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '.
 import type { Booking, BookingRepository } from '../repositories/bookingRepository';
 import { toCents, type EventRepository } from '../repositories/eventRepository';
 import { requirePositiveInteger, type Body } from '../validation';
+import { hasStarted } from './eventTiming';
 
 /** Runs a unit of work atomically (see `runInTransaction`). */
 export type TransactionRunner = <T>(work: () => T) => T;
@@ -28,7 +29,7 @@ export class BookingService {
       if (!event) throw new NotFoundError(`Event ${eventId} not found`);
 
       const now = this.clock.now();
-      if (new Date(event.startsAt).getTime() <= now.getTime()) {
+      if (hasStarted(event.startsAt, now)) {
         throw new ValidationError('This event has already started and can no longer be booked');
       }
       if (event.seatsAvailable === 0) {
@@ -69,7 +70,7 @@ export class BookingService {
         throw new ConflictError('This booking is already cancelled');
       }
       const now = this.clock.now();
-      if (new Date(booking.event.startsAt).getTime() <= now.getTime()) {
+      if (hasStarted(booking.event.startsAt, now)) {
         throw new ValidationError('This event has already started, so the booking can no longer be cancelled');
       }
 
