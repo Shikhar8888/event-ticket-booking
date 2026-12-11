@@ -1,4 +1,4 @@
-import { ValidationError } from './errors';
+import { NotFoundError, ValidationError } from './errors';
 
 /** A request body after JSON parsing: we never trust its shape. */
 export type Body = Record<string, unknown>;
@@ -26,4 +26,11 @@ export function requireEmail(body: Body, field = 'email'): string {
   const email = requireString(body, field, 'Email').toLowerCase();
   if (!EMAIL_PATTERN.test(email)) throw new ValidationError('Email must be a valid email address');
   return email;
+}
+
+/** Parses a route `:id` parameter. Anything that isn't a positive integer can't exist, so it's a 404. */
+export function parseId(raw: unknown, resource: string): number {
+  const id = typeof raw === 'string' && /^\d+$/.test(raw) ? Number(raw) : NaN;
+  if (!Number.isSafeInteger(id) || id < 1) throw new NotFoundError(`${resource} not found`);
+  return id;
 }
