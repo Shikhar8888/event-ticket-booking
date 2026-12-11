@@ -8,6 +8,7 @@ import { BookingRepository } from './repositories/bookingRepository';
 import { EventRepository } from './repositories/eventRepository';
 import { UserRepository } from './repositories/userRepository';
 import { authRoutes } from './routes/authRoutes';
+import { bookingRoutes } from './routes/bookingRoutes';
 import { eventRoutes } from './routes/eventRoutes';
 import { AuthService } from './services/authService';
 import { BookingService } from './services/bookingService';
@@ -42,6 +43,7 @@ export function createApp({ db, jwtSecret, jwtExpiresIn, clock = new SystemClock
   });
   app.use('/api/auth', authRoutes(auth));
   app.use('/api/events', authenticate(auth), eventRoutes(eventService, bookingService));
+  app.use('/api/bookings', authenticate(auth), bookingRoutes(bookingService));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

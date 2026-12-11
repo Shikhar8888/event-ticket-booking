@@ -1,5 +1,5 @@
 import type { Clock } from '../clock';
-import { NotFoundError, ValidationError } from '../errors';
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../errors';
 import type { Booking, BookingRepository } from '../repositories/bookingRepository';
 import { toCents, type EventRepository } from '../repositories/eventRepository';
 import { requirePositiveInteger, type Body } from '../validation';
@@ -47,6 +47,35 @@ export class BookingService {
         unitPriceCents: toCents(event.ticketPrice),
         bookedAt: now.toISOString(),
       });
+    });
+  }
+
+  listForUser(userId: number): Booking[] {
+    return this.bookings.listByUser(userId);
+  }
+
+  /**
+   * Cancels a booking: only its owner may do so, only once, and only before the
+   * event starts. The tickets go back to the event's seats available.
+   */
+  cancel(userId: number, bookingId: number): Booking {
+    return this.transaction(() => {
+      const booking = this.bookings.findById(bookingId);
+      if (!booking) throw new NotFoundError(`Booking ${bookingId} not found`);
+      if (booking.userId !== userId) {
+        throw new ForbiddenError('Only the user who made this booking can cancel it');
+      }
+      if (booking.status === 'cancelled') {
+        throw new ConflictError('This booking is already cancelled');
+      }
+      const now = this.clock.now();
+      if (new Date(booking.event.startsAt).getTime() <= now.getTime()) {
+        throw new ValidationError('This event has already started, so the booking can no longer be cancelled');
+      }
+
+      this.bookings.markCancelled(bookingId, now.toISOString());
+      this.events.releaseSeats(booking.eventId, booking.tickets);
+      return this.bookings.findById(bookingId)!;
     });
   }
 }

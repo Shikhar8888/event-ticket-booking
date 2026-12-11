@@ -85,6 +85,22 @@ export class BookingRepository {
     return row && toBooking(row);
   }
 
+  /** A user's bookings, most recent first. */
+  listByUser(userId: number): Booking[] {
+    const rows = this.db
+      .prepare(`${SELECT_WITH_EVENT} WHERE b.user_id = ? ORDER BY b.booked_at DESC, b.id DESC`)
+      .all(userId) as unknown as BookingRow[];
+    return rows.map(toBooking);
+  }
+
+  /** Marks a confirmed booking as cancelled. Returns false if it was not confirmed. */
+  markCancelled(id: number, cancelledAt: string): boolean {
+    const result = this.db
+      .prepare("UPDATE bookings SET status = 'cancelled', cancelled_at = ? WHERE id = ? AND status = 'confirmed'")
+      .run(cancelledAt, id);
+    return Number(result.changes) > 0;
+  }
+
   /** Stores a confirmed booking; the total is computed in cents so it is exact. */
   create(booking: NewBooking): Booking {
     const result = this.db
