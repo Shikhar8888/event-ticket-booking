@@ -3,6 +3,7 @@ import { ConflictError, NotFoundError } from '../errors';
 import type { Event, EventRepository } from '../repositories/eventRepository';
 import type { Body } from '../validation';
 import { parseEventFields } from './eventValidation';
+import { parseSearchFilters } from './searchFilters';
 
 /** Business rules for managing events (who may change them is enforced by the routes). */
 export class EventService {
@@ -12,7 +13,12 @@ export class EventService {
   ) {}
 
   listUpcoming(): Event[] {
-    return this.events.listUpcoming(this.clock.now().toISOString());
+    return this.events.searchUpcoming(this.clock.now().toISOString());
+  }
+
+  /** Upcoming events matching the (untrusted) query-string filters. */
+  search(query: Record<string, unknown>): Event[] {
+    return this.events.searchUpcoming(this.clock.now().toISOString(), parseSearchFilters(query));
   }
 
   getById(id: number): Event {

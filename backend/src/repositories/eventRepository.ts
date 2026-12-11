@@ -52,6 +52,21 @@ const toEvent = (row: EventRow): Event => ({
   updatedAt: row.updated_at,
 });
 
+/** Optional filters for searching events. Dates are ISO strings, prices in currency units. */
+export interface EventSearchFilters {
+  q?: string;
+  name?: string;
+  venue?: string;
+  category?: Category;
+  from?: string;
+  to?: string;
+  minPrice?: number;
+  maxPrice?: number;
+}
+
+/** Escapes LIKE wildcards (with '!' as the escape character) so user input is matched literally. */
+const likePattern = (text: string): string => `%${text.replace(/[!%_]/g, (c) => `!${c}`)}%`;
+
 /** Data access for the `events` table. */
 export class EventRepository {
   constructor(private readonly db: Database) {}
@@ -66,11 +81,36 @@ export class EventRepository {
     return row && toEvent(row);
   }
 
-  /** Events starting strictly after `now`, soonest first. */
-  listUpcoming(now: string): Event[] {
+  /** Events starting strictly after `now` that match every given filter, soonest first. */
+  searchUpcoming(now: string, filters: EventSearchFilters = {}): Event[] {
+    const where: string[] = ['starts_at > ?'];
+    const params: (string | number)[] = [now];
+    const add = (clause: string, ...values: (string | number)[]) => {
+      where.push(clause);
+      params.push(...values);
+    };
+
+    if (filters.q) {
+      const pattern = likePattern(filters.q);
+      add(
+        "(name LIKE ? ESCAPE '!' OR venue LIKE ? ESCAPE '!' OR code LIKE ? ESCAPE '!' OR description LIKE ? ESCAPE '!')",
+        pattern,
+        pattern,
+        pattern,
+        pattern,
+      );
+    }
+    if (filters.name) add("name LIKE ? ESCAPE '!'", likePattern(filters.name));
+    if (filters.venue) add("venue LIKE ? ESCAPE '!'", likePattern(filters.venue));
+    if (filters.category) add('category = ?', filters.category);
+    if (filters.from) add('starts_at >= ?', filters.from);
+    if (filters.to) add('starts_at <= ?', filters.to);
+    if (filters.minPrice !== undefined) add('ticket_price_cents >= ?', toCents(filters.minPrice));
+    if (filters.maxPrice !== undefined) add('ticket_price_cents <= ?', toCents(filters.maxPrice));
+
     const rows = this.db
-      .prepare('SELECT * FROM events WHERE starts_at > ? ORDER BY starts_at ASC, id ASC')
-      .all(now) as unknown as EventRow[];
+      .prepare(`SELECT * FROM events WHERE ${where.join(' AND ')} ORDER BY starts_at ASC, id ASC`)
+      .all(...params) as unknown as EventRow[];
     return rows.map(toEvent);
   }
 

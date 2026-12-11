@@ -11,6 +11,11 @@ export function eventRoutes(events: EventService): Router {
     res.json(events.listUpcoming());
   });
 
+  // Registered before '/:id' so "search" is not treated as an event id.
+  router.get('/search', (req, res) => {
+    res.json(events.search(req.query));
+  });
+
   router.get('/:id', (req, res) => {
     res.json(events.getById(parseId(req.params.id, 'Event')));
   });
