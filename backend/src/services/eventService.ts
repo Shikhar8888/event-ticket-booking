@@ -1,7 +1,7 @@
 import type { Clock } from '../clock';
 import { ConflictError, NotFoundError } from '../errors';
 import type { Event, EventRepository } from '../repositories/eventRepository';
-import type { Body } from '../validation';
+import { requirePositiveInteger, type Body } from '../validation';
 import { parseEventFields } from './eventValidation';
 import { parseSearchFilters } from './searchFilters';
 
@@ -41,6 +41,14 @@ export class EventService {
     if (changes.code !== undefined) this.ensureCodeIsFree(changes.code, id);
     const { id: _id, createdAt: _c, updatedAt: _u, ...current } = existing;
     return this.events.update(id, { ...current, ...changes }, now.toISOString());
+  }
+
+  /** Adds capacity to an event, e.g. `{ "seats": 50 }`. */
+  addSeats(id: number, body: Body): Event {
+    this.getById(id);
+    const seats = requirePositiveInteger(body, 'seats', 'Seats');
+    this.events.releaseSeats(id, seats);
+    return this.getById(id);
   }
 
   delete(id: number): void {

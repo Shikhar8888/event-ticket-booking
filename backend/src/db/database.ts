@@ -30,7 +30,38 @@ const SCHEMA = `
     updated_at         TEXT    NOT NULL
   );
   CREATE INDEX IF NOT EXISTS idx_events_starts_at ON events (starts_at);
+
+  -- unit_price_cents snapshots the ticket price at booking time, so later
+  -- price changes never alter what the customer paid.
+  CREATE TABLE IF NOT EXISTS bookings (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id           INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    event_id          INTEGER NOT NULL REFERENCES events (id) ON DELETE CASCADE,
+    tickets           INTEGER NOT NULL CHECK (tickets >= 1),
+    unit_price_cents  INTEGER NOT NULL CHECK (unit_price_cents >= 0),
+    total_price_cents INTEGER NOT NULL CHECK (total_price_cents >= 0),
+    status            TEXT    NOT NULL CHECK (status IN ('confirmed', 'cancelled')),
+    booked_at         TEXT    NOT NULL,
+    cancelled_at      TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_bookings_user ON bookings (user_id);
 `;
+
+/**
+ * Runs `work` inside a single SQLite transaction: either every write it makes
+ * is committed, or (if it throws) none of them are.
+ */
+export function runInTransaction<T>(db: Database, work: () => T): T {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const result = work();
+    db.exec('COMMIT');
+    return result;
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+}
 
 /**
  * Opens (or creates) the SQLite database at `path` and applies the schema.

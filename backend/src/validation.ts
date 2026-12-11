@@ -34,3 +34,12 @@ export function parseId(raw: unknown, resource: string): number {
   if (!Number.isSafeInteger(id) || id < 1) throw new NotFoundError(`${resource} not found`);
   return id;
 }
+
+/** Reads a positive whole number from the body, e.g. `{ "tickets": 2 }`. */
+export function requirePositiveInteger(body: Body, field: string, label: string): number {
+  const value = body[field];
+  if (!Number.isSafeInteger(value) || (value as number) < 1) {
+    throw new ValidationError(`${label} must be a whole number of at least 1`);
+  }
+  return value as number;
+}

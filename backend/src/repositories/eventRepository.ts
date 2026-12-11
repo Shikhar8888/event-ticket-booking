@@ -157,6 +157,22 @@ export class EventRepository {
     return this.findById(id)!;
   }
 
+  /**
+   * Takes `count` seats only if that many are still available, in one statement,
+   * so seats can never go negative. Returns false when there weren't enough.
+   */
+  takeSeats(id: number, count: number): boolean {
+    const result = this.db
+      .prepare('UPDATE events SET seats_available = seats_available - ? WHERE id = ? AND seats_available >= ?')
+      .run(count, id, count);
+    return Number(result.changes) > 0;
+  }
+
+  /** Adds `count` seats (new capacity or tickets returned by a cancellation). */
+  releaseSeats(id: number, count: number): void {
+    this.db.prepare('UPDATE events SET seats_available = seats_available + ? WHERE id = ?').run(count, id);
+  }
+
   delete(id: number): boolean {
     return Number(this.db.prepare('DELETE FROM events WHERE id = ?').run(id).changes) > 0;
   }
