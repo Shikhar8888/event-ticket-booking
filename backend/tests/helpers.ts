@@ -46,3 +46,26 @@ export async function registerAdmin(ctx: TestContext) {
 }
 
 export const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
+
+/** A valid event payload, one day after TEST_NOW. Each call gets a unique code. */
+let eventCounter = 0;
+export function eventPayload(overrides: Record<string, unknown> = {}) {
+  eventCounter += 1;
+  return {
+    code: `EVT-${eventCounter}`,
+    name: `Event ${eventCounter}`,
+    venue: 'Main Arena',
+    category: 'concert',
+    startsAt: '2030-01-02T19:30:00.000Z',
+    ticketPrice: 49.99,
+    seatsAvailable: 100,
+    ...overrides,
+  };
+}
+
+/** Creates an event through the API as an admin and returns the response body. */
+export async function createEvent(app: Express, adminToken: string, overrides: Record<string, unknown> = {}) {
+  const res = await request(app).post('/api/events').set(auth(adminToken)).send(eventPayload(overrides));
+  if (res.status !== 201) throw new Error(`create event failed: ${res.status} ${JSON.stringify(res.body)}`);
+  return res.body;
+}
