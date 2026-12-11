@@ -15,10 +15,10 @@ import { ensureAdmin } from '../services/adminBootstrap';
 
 const DAY = 24 * 60 * 60 * 1000;
 
-/** A date `days` from now at the given UTC hour, so seeded events are always upcoming. */
-function inDays(days: number, hourUtc: number): string {
+/** A date `days` from now at the given local hour, so seeded events are always upcoming. */
+function inDays(days: number, hour: number): string {
   const date = new Date(Date.now() + days * DAY);
-  date.setUTCHours(hourUtc, 0, 0, 0);
+  date.setHours(hour, 0, 0, 0);
   return date.toISOString();
 }
 

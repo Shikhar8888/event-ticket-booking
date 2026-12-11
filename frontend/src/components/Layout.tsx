@@ -44,13 +44,11 @@ export function Layout() {
             </NavLink>
           </nav>
           <div className="flex items-center gap-3">
+            {isAdmin && <span className="rounded-full bg-brand-100 px-2 py-0.5 text-xs font-bold text-brand-700">Admin</span>}
             <div className="hidden text-right md:block">
               <p className="text-sm leading-tight font-semibold text-ink">{user?.name}</p>
-              <p className="text-xs leading-tight text-stone-500">{isAdmin ? 'Administrator' : user?.email}</p>
+              <p className="text-xs leading-tight text-stone-500">{user?.email}</p>
             </div>
-            {isAdmin && (
-              <span className="rounded-full bg-brand-100 px-2 py-0.5 text-xs font-bold text-brand-700 md:hidden">Admin</span>
-            )}
             <button
               type="button"
               onClick={logout}
