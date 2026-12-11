@@ -52,4 +52,8 @@ export class UserRepository {
       .run(input.name, input.email, input.passwordHash, input.role, input.createdAt);
     return this.findById(Number(result.lastInsertRowid))!;
   }
+
+  setRole(id: number, role: Role): void {
+    this.db.prepare('UPDATE users SET role = ? WHERE id = ?').run(role, id);
+  }
 }
