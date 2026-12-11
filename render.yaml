@@ -1,0 +1,25 @@
+# Render Blueprint: one web service that serves the API and the built React app.
+# Render dashboard -> New -> Blueprint -> pick this repository.
+services:
+  - type: web
+    name: stagepass-event-booking
+    runtime: node
+    plan: free
+    buildCommand: cd frontend && npm ci && npm run build && cd ../backend && npm ci && npm run build
+    startCommand: cd backend && npm run start:demo
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 24
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: STATIC_DIR
+        value: ../frontend/dist
+      - key: DATABASE_PATH
+        value: ./data/event-booking.db
+      - key: ADMIN_EMAIL
+        value: admin@example.com
+      - key: ADMIN_PASSWORD
+        value: Admin@12345

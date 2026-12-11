@@ -21,6 +21,7 @@ async function main(): Promise<void> {
     jwtSecret: config.jwtSecret,
     jwtExpiresIn: config.jwtExpiresIn,
     corsOrigin: config.corsOrigin,
+    staticDir: config.staticDir,
   });
   app.listen(config.port, () => {
     console.log(`Event booking API listening on http://localhost:${config.port}`);

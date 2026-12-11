@@ -4,6 +4,8 @@ export interface AppConfig {
   jwtSecret: string;
   jwtExpiresIn: string;
   corsOrigin: string;
+  /** Built frontend to serve (STATIC_DIR); unset in development, where Vite serves it. */
+  staticDir?: string;
   /** When set, this admin account is created (or promoted) on start-up. */
   admin?: { email: string; password: string };
 }
@@ -30,6 +32,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     jwtSecret: env.JWT_SECRET || DEV_JWT_SECRET,
     jwtExpiresIn: env.JWT_EXPIRES_IN || '7d',
     corsOrigin: env.CORS_ORIGIN || 'http://localhost:5173',
+    staticDir: env.STATIC_DIR || undefined,
     admin: adminEmail && adminPassword ? { email: adminEmail, password: adminPassword } : undefined,
   };
 }

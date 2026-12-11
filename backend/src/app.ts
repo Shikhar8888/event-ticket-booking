@@ -1,5 +1,6 @@
 import cors from 'cors';
 import express, { type Express } from 'express';
+import { join, resolve } from 'node:path';
 import { SystemClock, type Clock } from './clock';
 import { runInTransaction, type Database } from './db/database';
 import { authenticate } from './middleware/authenticate';
@@ -20,13 +21,15 @@ export interface AppDependencies {
   jwtExpiresIn?: string;
   clock?: Clock;
   corsOrigin?: string;
+  /** Folder holding the built frontend; when set, it is served by this app (single-service deployment). */
+  staticDir?: string;
 }
 
 /**
  * Composition root: wires repositories, services and routers together.
  * Everything is injected so tests can supply an in-memory database and a fixed clock.
  */
-export function createApp({ db, jwtSecret, jwtExpiresIn, clock = new SystemClock(), corsOrigin }: AppDependencies): Express {
+export function createApp({ db, jwtSecret, jwtExpiresIn, clock = new SystemClock(), corsOrigin, staticDir }: AppDependencies): Express {
   const users = new UserRepository(db);
   const events = new EventRepository(db);
   const auth = new AuthService(users, clock, { jwtSecret, jwtExpiresIn });
@@ -44,6 +47,16 @@ export function createApp({ db, jwtSecret, jwtExpiresIn, clock = new SystemClock
   app.use('/api/auth', authRoutes(auth));
   app.use('/api/events', authenticate(auth), eventRoutes(eventService, bookingService));
   app.use('/api/bookings', authenticate(auth), bookingRoutes(bookingService));
+
+  if (staticDir) {
+    const siteRoot = resolve(staticDir); // sendFile needs an absolute path; STATIC_DIR is usually relative
+    app.use(express.static(siteRoot));
+    // Client-side routes (e.g. /bookings) are handled by the React app; unknown /api paths still 404 as JSON.
+    app.use((req, res, next) => {
+      if (req.method !== 'GET' || req.path === '/api' || req.path.startsWith('/api/')) return next();
+      res.sendFile(join(siteRoot, 'index.html'));
+    });
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);

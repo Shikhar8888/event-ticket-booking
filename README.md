@@ -4,7 +4,7 @@ A full-stack event ticket booking app built as a TDD kata. Users register, brows
 
 - **Backend:** Node.js, TypeScript, Express 5, SQLite (Node's built-in `node:sqlite`, stored in a file), JWT auth, bcrypt
 - **Frontend:** React 19, Vite, Tailwind CSS v4, React Router, HTML5/CSS3
-- **Tests:** Vitest, Supertest (API) and Testing Library (UI): **175 tests, all passing**
+- **Tests:** Vitest, Supertest (API) and Testing Library (UI): **181 tests, all passing**
 
 **Repository:** https://github.com/Shikhar8888/event-ticket-booking
 
@@ -122,7 +122,17 @@ In development Vite proxies `/api` to `http://localhost:4000`. To point at a hos
 
 ### Configuration (backend `.env`)
 
-`PORT`, `DATABASE_PATH`, `JWT_SECRET` (required when `NODE_ENV=production`), `JWT_EXPIRES_IN`, `CORS_ORIGIN`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
+`PORT`, `DATABASE_PATH`, `JWT_SECRET` (required when `NODE_ENV=production`), `JWT_EXPIRES_IN`, `CORS_ORIGIN`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `STATIC_DIR` (serve a built frontend from the API).
+
+## Deploying (demo)
+
+The API can also serve the built React app, so the whole project runs as **one web service**. `render.yaml` is a ready-made [Render](https://render.com) Blueprint:
+
+1. Push this repo to GitHub (done).
+2. In Render choose **New → Blueprint**, select this repository and apply. Render builds the frontend and backend, generates a `JWT_SECRET`, and starts the app with `npm run start:demo`.
+3. On every start the demo data is seeded (idempotent), so the demo logins from the table above work immediately.
+
+Notes: the free plan has an ephemeral disk, so the SQLite file is recreated and re-seeded after a restart or redeploy. That is fine for a demo; for real use, attach a persistent disk and point `DATABASE_PATH` at it. The same settings work on any Node host: build both apps, set `STATIC_DIR=../frontend/dist`, and run `npm run start:demo` (or `npm start` to skip seeding) from `backend`.
 
 ## Tests
 
@@ -135,9 +145,9 @@ cd frontend && npm test            # or: npm run test:coverage
 
 | Suite | Test files | Tests | Result | Statement coverage | Branch coverage |
 |---|---|---|---|---|---|
-| Backend (API, services, config) | 7 | 121 | ✅ all passed | 97.4% | 94.6% |
+| Backend (API, services, config, static hosting) | 8 | 127 | ✅ all passed | 97.4% | 94.8% |
 | Frontend (rules, API client, components, pages) | 8 | 54 | ✅ all passed | 87.6% | 83.9% |
-| **Total** | **15** | **175** | ✅ | | |
+| **Total** | **16** | **181** | ✅ | | |
 
 Full console output, including per-file coverage, is saved in [docs/backend-test-output.txt](docs/backend-test-output.txt) and [docs/frontend-test-output.txt](docs/frontend-test-output.txt).
 
